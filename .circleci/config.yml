@@ -1,0 +1,50 @@
+version: 2.1
+
+jobs:
+  build-unsigned-ipa:
+    macos:
+      xcode: "27.1.0"
+    resource_class: m4pro.medium
+
+    steps:
+      - checkout
+
+      - run:
+          name: Install XcodeGen
+          command: brew install xcodegen
+
+      - run:
+          name: Generate Xcode project
+          command: xcodegen generate
+
+      - run:
+          name: Build & Archive (unsigned)
+          command: |
+            xcodebuild \
+              -project Dnevnik.xcodeproj \
+              -scheme Dnevnik \
+              -configuration Release \
+              -sdk iphoneos \
+              -archivePath build/Dnevnik.xcarchive \
+              archive \
+              CODE_SIGN_IDENTITY="" \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGNING_ALLOWED=NO \
+              AD_HOC_CODE_SIGNING_ALLOWED=YES
+
+      - run:
+          name: Package IPA
+          command: |
+            mkdir -p Payload
+            cp -r build/Dnevnik.xcarchive/Products/Applications/*.app Payload/
+            zip -r9 Dnevnik.ipa Payload
+            rm -rf Payload
+
+      - store_artifacts:
+          path: Dnevnik.ipa
+          destination: Dnevnik.ipa
+
+workflows:
+  build-ipa:
+    jobs:
+      - build-unsigned-ipa
