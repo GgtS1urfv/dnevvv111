@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Дневник</title>
+<style>
+  :root {
+    --bg: #000000;
+    --glass: rgba(255, 255, 255, 0.06);
+    --glass-border: rgba(255, 255, 255, 0.14);
+    --glass-strong: rgba(255, 255, 255, 0.10);
+    --text: #ffffff;
+    --muted: rgba(255, 255, 255, 0.48);
+    --red: #d71921;
+    --green: #38e57a;
+    --amber: #f5b942;
+    --dot: radial-gradient(rgba(255,255,255,0.08) 1px, transparent 1px);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image: var(--dot);
+    background-size: 16px 16px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .mono {
+    font-family: ui-monospace, "SF Mono", "Menlo", monospace;
+    letter-spacing: 0.04em;
+  }
+  .liquid {
+    background: linear-gradient(145deg, rgba(255,255,255,0.09), rgba(255,255,255,0.025));
+    backdrop-filter: blur(24px) saturate(160%);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 12px 32px rgba(0,0,0,0.45);
+  }
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 430px;
+    margin: 0 auto;
+    padding: calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 32px);
+    min-height: 100vh;
+  }
+
+  /* Login screen */
+  #loginScreen {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 50px);
+    padding-top: 40px;
+  }
+  .logo-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    text-align: center;
+  }
+  .emblem {
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    position: relative;
+  }
+  .emblem .dot-red {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--red);
+    box-shadow: 0 0 12px var(--red);
+  }
+  .login-title {
+    font-size: 32px;
+    font-weight: 300;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .login-sub {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+    max-width: 260px;
+  }
+  .btn-primary {
+    width: 100%;
+    border: none;
+    border-radius: 999px;
+    padding: 16px 20px;
+    font-size: 15px;
+    font-weight: 500;
+    color: #000;
+    background: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+  }
+  .btn-primary:active { transform: scale(0.97); opacity: 0.9; }
+  .btn-ghost {
+    width: 100%;
+    margin-top: 10px;
+    border-radius: 999px;
+    padding: 12px 16px;
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+    text-decoration: none;
+    display: block;
+  }
+
+  /* Main header */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+  }
+  .clock-big {
+    font-size: 34px;
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: 0.06em;
+  }
+  .date-small {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    margin-top: 4px;
+  }
+  .avatar-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    position: relative;
+    cursor: pointer;
+    border: 1px solid var(--glass-border);
+    background: rgba(255,255,255,0.06);
+  }
+  .avatar-btn .status-dot {
+    position: absolute;
+    bottom: 2px;
+    right: 2px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--red);
+    border: 2px solid #000;
+  }
+
+  /* Circular stats row */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .stat-pill {
+    border-radius: 26px;
+    padding: 14px 10px;
+    text-align: center;
+  }
+  .stat-ring {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    margin: 0 auto 8px;
+    display: grid;
+    place-items: center;
+    font-size: 16px;
+    font-weight: 500;
+    border: 2px solid rgba(255,255,255,0.18);
+    position: relative;
+  }
+  .stat-ring.accent { border-color: var(--red); }
+  .stat-ring.good { border-color: var(--green); }
+  .stat-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+  }
+
+  /* Segmented switch */
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 4px;
+    border-radius: 999px;
+    margin-bottom: 16px;
+  }
+  .tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .tab-btn.active {
+    background: #fff;
+    color: #000;
+    font-weight: 600;
+  }
+
+  /* Filter chips */
+  .chips {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto;
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 12px;
+    color: var(--muted);
+    border: 1px solid var(--glass-border);
+    background: rgba(255,255,255,0.04);
+    cursor: pointer;
+  }
+  .chip.active {
+    color: #fff;
+    border-color: var(--red);
+    background: rgba(215, 25, 33, 0.18);
+  }
+
+  /* Grade list */
+  .section-date {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+    margin: 14px 4px 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-date::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--red);
+  }
+  .grade-card {
+    border-radius: 22px;
+    padding: 14px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+  .grade-card:active { transform: scale(0.985); }
+  .grade-left { min-width: 0; }
+  .grade-subject {
+    font-size: 15px;
+    font-weight: 500;
+    margin-bottom: 3px;
+  }
+  .grade-reason {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .grade-bubble {
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    font-weight: 600;
+    border: 1.5px solid rgba(255,255,255,0.22);
+  }
+  .g5 { color: var(--green); border-color: rgba(56,229,122,0.55); background: rgba(56,229,122,0.08); }
+  .g4 { color: #fff; border-color: rgba(255,255,255,0.45); background: rgba(255,255,255,0.08); }
+  .g3 { color: var(--amber); border-color: rgba(245,185,66,0.55); background: rgba(245,185,66,0.08); }
+  .g2 { color: var(--red); border-color: rgba(215,25,33,0.7); background: rgba(215,25,33,0.12); }
+
+  /* Quarter list */
+  .q-card {
+    border-radius: 22px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+  .q-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .q-avg {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .q-bubbles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .q-mini {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.18);
+  }
+
+  /* Bottom Sheet */
+  .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.68);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 50;
+  }
+  .sheet-backdrop.open { display: flex; }
+  .sheet {
+    width: 100%;
+    max-width: 430px;
+    border-radius: 28px 28px 0 0;
+    padding: 18px 20px calc(env(safe-area-inset-bottom) + 28px);
+    background: rgba(18,18,18,0.92);
+    border-top: 1px solid rgba(255,255,255,0.16);
+  }
+  .sheet-handle {
+    width: 38px;
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(255,255,255,0.22);
+    margin: 0 auto 16px;
+  }
+  .sheet-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    font-size: 13px;
+  }
+  .sheet-row span:first-child { color: var(--muted); }
+  .hidden { display: none !important; }
+  .note {
+    margin-top: 16px;
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.45;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- LOGIN SCREEN -->
+  <section id="loginScreen">
+    <div class="logo-wrap">
+      <div class="emblem liquid">
+        <span class="dot-red"></span>
+        <!-- Minimalist Nizhny Novgorod Deer Emblem -->
+        <svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="32" cy="32" r="26" stroke-opacity="0.22"/>
+          <path d="M22 44 L26 30 L34 27 L42 30 L40 44"/>
+          <path d="M26 30 L21 20 L18 18"/>
+          <path d="M21 20 L16 22"/>
+          <path d="M23 24 L26 14 L23 11"/>
+          <path d="M26 14 L29 12"/>
+          <path d="M30 22 L33 13 L38 11"/>
+          <path d="M33 13 L31 9"/>
+          <path d="M26 30 L30 22 L36 22 L42 30"/>
+          <path d="M26 44 L24 50"/>
+          <path d="M39 44 L41 50"/>
+          <circle cx="19" cy="21" r="1.4" fill="#d71921" stroke="none"/>
+        </svg>
+      </div>
+      <div class="login-title mono">ДНЕВНИК</div>
+      <div class="login-sub">Ничего лишнего. Только оценки, даты и причины в стиле Nothing OS.</div>
+    </div>
+
+    <div>
+      <button class="btn-primary" id="loginBtn">
+        <span>Войти через Госуслуги</span>
+      </button>
+      <a class="btn-ghost mono" href="https://www.gosuslugi.ru/school" target="_blank">gosuslugi.ru/school ↗</a>
+    </div>
+  </section>
+
+  <!-- MAIN SCREEN -->
+  <section id="mainScreen" class="hidden">
+    <header class="topbar">
+      <div>
+        <div class="clock-big mono" id="clock">00:00</div>
+        <div class="date-small mono" id="todayDate">—</div>
+      </div>
+      <button class="avatar-btn" id="profileBtn" aria-label="Профиль">
+        <svg width="26" height="26" viewBox="0 0 64 64" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 44 L26 30 L34 27 L42 30 L40 44"/>
+          <path d="M26 30 L21 20 L18 18"/>
+          <path d="M23 24 L26 14 L23 11"/>
+          <path d="M30 22 L33 13 L38 11"/>
+        </svg>
+        <span class="status-dot"></span>
+      </button>
+    </header>
+
+    <div class="stats-row">
+      <div class="stat-pill liquid">
+        <div class="stat-ring good mono" id="avgStat">4.5</div>
+        <div class="stat-label mono">Средний</div>
+      </div>
+      <div class="stat-pill liquid">
+        <div class="stat-ring mono" id="countStat">0</div>
+        <div class="stat-label mono">Оценок</div>
+      </div>
+      <div class="stat-pill liquid">
+        <div class="stat-ring accent mono" id="qStat">Q2</div>
+        <div class="stat-label mono">Четверть</div>
+      </div>
+    </div>
+
+    <div class="tabs liquid">
+      <button class="tab-btn active mono" data-tab="grades">Оценки</button>
+      <button class="tab-btn mono" data-tab="quarter">Четверть</button>
+    </div>
+
+    <div id="gradesTab">
+      <div class="chips" id="filterChips">
+        <button class="chip active mono" data-filter="all">Все</button>
+        <button class="chip mono" data-filter="5">Только 5</button>
+        <button class="chip mono" data-filter="4">Только 4</button>
+        <button class="chip mono" data-filter="3">3 и ниже</button>
+      </div>
+      <div id="gradesList"></div>
+    </div>
+
+    <div id="quarterTab" class="hidden">
+      <div id="quarterList"></div>
+    </div>
+
+    <div class="note mono">
+      Демо-данные для локального превью. Для живой синхронизации с gosuslugi.ru/school требуется серверная авторизация ЕСИА.
+    </div>
+  </section>
+</div>
+
+<!-- DETAIL BOTTOM SHEET -->
+<div class="sheet-backdrop" id="sheetBackdrop">
+  <div class="sheet liquid">
+    <div class="sheet-handle"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <div>
+        <div id="sSubject" style="font-size:20px;font-weight:500;">—</div>
+        <div id="sDate" class="mono" style="font-size:12px;color:var(--muted);margin-top:2px;">—</div>
+      </div>
+      <div id="sGrade" class="grade-bubble g5 mono">5</div>
+    </div>
+    <div class="sheet-row"><span>За что поставлена</span><span id="sReason">—</span></div>
+    <div class="sheet-row"><span>Тема урока</span><span id="sTopic">—</span></div>
+    <div class="sheet-row"><span>Коэффициент (вес)</span><span id="sWeight" class="mono">—</span></div>
+    <div class="sheet-row" style="border-bottom:none;"><span>Учитель</span><span id="sTeacher">—</span></div>
+  </div>
+</div>
+
+<script>
+const grades = [
+  { id: 1, date: "22.12.2026", day: "Вторник", subject: "Алгебра", value: 5, weight: "×2", reason: "Контрольная работа", topic: "Логарифмические уравнения", teacher: "Смирнова Е.В." },
+  { id: 2, date: "22.12.2026", day: "Вторник", subject: "Физика", value: 4, weight: "×1", reason: "Ответ у доски", topic: "Закон Ома для полной цепи", teacher: "Ковалёв А.И." },
+  { id: 3, date: "21.12.2026", day: "Понедельник", subject: "Информатика", value: 5, weight: "×2", reason: "Практическая работа", topic: "Алгоритмы сортировки", teacher: "Орлов Д.Н." },
+  { id: 4, date: "21.12.2026", day: "Понедельник", subject: "Русский язык", value: 4, weight: "×1", reason: "Самостоятельная работа", topic: "Сложноподчинённые предложения", teacher: "Волкова Н.П." },
+  { id: 5, date: "19.12.2026", day: "Суббота", subject: "Геометрия", value: 3, weight: "×1", reason: "Блиц-опрос", topic: "Углы в пространстве", teacher: "Смирнова Е.В." },
+  { id: 6, date: "18.12.2026", day: "Пятница", subject: "Английский язык", value: 5, weight: "×1", reason: "Устный ответ", topic: "Technology & AI", teacher: "Морозова О.С." },
+  { id: 7, date: "18.12.2026", day: "Пятница", subject: "Химия", value: 5, weight: "×2", reason: "Лабораторная работа", topic: "Органические соединения", teacher: "Петрова Т.Г." },
+  { id: 8, date: "16.12.2026", day: "Среда", subject: "История", value: 4, weight: "×1", reason: "Доклад", topic: "Экономические реформы XIX в.", teacher: "Зайцев М.А." }
+];
+
+function gradeClass(v) {
+  if (v >= 5) return "g5";
+  if (v === 4) return "g4";
+  if (v === 3) return "g3";
+  return "g2";
+}
+
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2, "0");
+  const m = String(now.getMinutes()).padStart(2, "0");
+  document.getElementById("clock").textContent = `${h}:${m}`;
+  const opts = { weekday: "short", day: "numeric", month: "short" };
+  document.getElementById("todayDate").textContent = now.toLocaleDateString("ru-RU", opts);
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+function renderStats() {
+  const avg = (grades.reduce((s, g) => s + g.value, 0) / grades.length).toFixed(2);
+  document.getElementById("avgStat").textContent = avg;
+  document.getElementById("countStat").textContent = grades.length;
+}
+
+function openSheet(g) {
+  document.getElementById("sSubject").textContent = g.subject;
+  document.getElementById("sDate").textContent = `${g.date} • ${g.day}`;
+  const badge = document.getElementById("sGrade");
+  badge.textContent = g.value;
+  badge.className = `grade-bubble mono ${gradeClass(g.value)}`;
+  document.getElementById("sReason").textContent = g.reason;
+  document.getElementById("sTopic").textContent = g.topic;
+  document.getElementById("sWeight").textContent = g.weight;
+  document.getElementById("sTeacher").textContent = g.teacher;
+  document.getElementById("sheetBackdrop").classList.add("open");
+}
+
+document.getElementById("sheetBackdrop").addEventListener("click", (e) => {
+  if (e.target.id === "sheetBackdrop") e.target.classList.remove("open");
+});
+
+function renderGrades(filter = "all") {
+  const list = document.getElementById("gradesList");
+  list.innerHTML = "";
+  const filtered = grades.filter(g => {
+    if (filter === "5") return g.value === 5;
+    if (filter === "4") return g.value === 4;
+    if (filter === "3") return g.value <= 3;
+    return true;
+  });
+
+  const groups = {};
+  filtered.forEach(g => {
+    const key = `${g.date} • ${g.day}`;
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(g);
+  });
+
+  Object.entries(groups).forEach(([dateKey, items]) => {
+    const header = document.createElement("div");
+    header.className = "section-date mono";
+    header.textContent = dateKey;
+    list.appendChild(header);
+
+    items.forEach(g => {
+      const card = document.createElement("div");
+      card.className = "grade-card liquid";
+      card.innerHTML = `
+        <div class="grade-left">
+          <div class="grade-subject">${g.subject}</div>
+          <div class="grade-reason">${g.reason} · ${g.weight}</div>
+        </div>
+        <div class="grade-bubble mono ${gradeClass(g.value)}">${g.value}</div>
+      `;
+      card.onclick = () => openSheet(g);
+      list.appendChild(card);
+    });
+  });
+}
+
+function renderQuarter() {
+  const container = document.getElementById("quarterList");
+  container.innerHTML = "";
+  const bySub = {};
+  grades.forEach(g => {
+    if (!bySub[g.subject]) bySub[g.subject] = [];
+    bySub[g.subject].push(g);
+  });
+
+  Object.entries(bySub).forEach(([sub, items]) => {
+    const avg = (items.reduce((s, g) => s + g.value, 0) / items.length).toFixed(2);
+    const pred = Math.round(Number(avg));
+    const card = document.createElement("div");
+    card.className = "q-card liquid";
+    card.innerHTML = `
+      <div class="q-head">
+        <div>
+          <div style="font-size:15px;font-weight:500;">${sub}</div>
+          <div class="q-avg mono">Средний: ${avg} · Прогноз: ${pred}</div>
+        </div>
+        <div class="grade-bubble mono ${gradeClass(pred)}" style="width:38px;height:38px;font-size:16px;">${pred}</div>
+      </div>
+      <div class="q-bubbles"></div>
+    `;
+    const row = card.querySelector(".q-bubbles");
+    items.forEach(g => {
+      const b = document.createElement("div");
+      b.className = `q-mini mono ${gradeClass(g.value)}`;
+      b.textContent = g.value;
+      b.onclick = () => openSheet(g);
+      row.appendChild(b);
+    });
+    container.appendChild(card);
+  });
+}
+
+document.getElementById("loginBtn").addEventListener("click", () => {
+  const btn = document.getElementById("loginBtn");
+  btn.textContent = "Синхронизация...";
+  setTimeout(() => {
+    document.getElementById("loginScreen").classList.add("hidden");
+    document.getElementById("mainScreen").classList.remove("hidden");
+    renderStats();
+    renderGrades();
+    renderQuarter();
+  }, 550);
+});
+
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    const isGrades = btn.dataset.tab === "grades";
+    document.getElementById("gradesTab").classList.toggle("hidden", !isGrades);
+    document.getElementById("quarterTab").classList.toggle("hidden", isGrades);
+  });
+});
+
+document.querySelectorAll(".chip").forEach(chip => {
+  chip.addEventListener("click", () => {
+    document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+    chip.classList.add("active");
+    renderGrades(chip.dataset.filter);
+  });
+});
+</script>
+</body>
+</html>

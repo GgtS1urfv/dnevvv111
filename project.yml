@@ -1,0 +1,22 @@
+name: Dnevnik
+options:
+  bundleIdPrefix: ru.nn.dnevnik
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  Dnevnik:
+    type: application
+    platform: iOS
+    sources:
+      - path: Dnevnik
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ru.nn.dnevnik.app
+        INFOPLIST_FILE: Dnevnik/Info.plist
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        PRODUCT_NAME: Dnevnik
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        ENABLE_BITCODE: "NO"
+        GENERATE_INFOPLIST_FILE: "NO"
